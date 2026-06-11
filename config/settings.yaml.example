@@ -1,0 +1,45 @@
+# ============================================================
+# KIS 모의투자 시스템 설정 파일 (예시)
+# ============================================================
+# 이 파일을 settings.yaml로 복사한 후 본인의 API 키를 입력하세요.
+# cp settings.yaml.example settings.yaml
+# ============================================================
+
+my_app: "실전투자_앱키_입력"
+my_sec: "실전투자_앱시크릿_입력"
+paper_app: "모의투자_앱키_입력"
+paper_sec: "모의투자_앱시크릿_입력"
+my_htsid: "HTS_ID_입력"
+my_acct_stock: "증권계좌_8자리"
+my_acct_future: "선물옵션계좌_8자리"
+my_paper_stock: "모의투자_증권계좌_8자리"
+my_paper_future: "모의투자_선물옵션계좌_8자리"
+my_prod: "01"
+
+prod: "https://openapi.koreainvestment.com:9443"
+ops: "ws://ops.koreainvestment.com:21000"
+vps: "https://openapivts.koreainvestment.com:29443"
+vops: "ws://ops.koreainvestment.com:31000"
+my_token: ""
+my_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+trading:
+  mode: "vps"
+  product: "01"
+  initial_capital: 10000000
+  watchlist:
+    - code: "005930"
+      name: "삼성전자"
+    - code: "000660"
+      name: "SK하이닉스"
+  risk:
+    max_position_pct: 0.3
+    max_loss_pct: -0.05
+    max_total_loss_pct: -0.1
+    max_positions: 5
+  strategy:
+    name: "moving_average_crossover"
+    params:
+      short_window: 5
+      long_window: 20
+      volume_threshold: 1.5
