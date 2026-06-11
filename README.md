@@ -9,7 +9,7 @@
 
 ```
 trading/
-├── main.py                     # CLI 진입점 (12개 모드)
+├── main.py                     # CLI 진입점 (14개 모드)
 ├── auth.py                     # KIS API 인증 (REST 토큰 / WebSocket 접속키)
 ├── market_data.py              # 시세 조회 + 시장 랭킹 (시총/등락률/거래량/외인기관/배당)
 ├── realtime.py                 # WebSocket 실시간 데이터 수집 (체결가/호가/체결통보)
@@ -31,7 +31,7 @@ trading/
 └── requirements.txt
 ```
 
-## 12가지 실행 모드
+## 14가지 실행 모드
 
 ```bash
 # ── 시장 정보 ──
@@ -52,6 +52,7 @@ python main.py --mode profit --days 30            # 30일간 실현 손익
 python main.py --mode scan                        # 전략 시그널 스캔 (매매 실행 X)
 python main.py --mode auto                        # 자동매매 (전략 기반, 5분 주기)
 python main.py --mode realtime                    # WebSocket 실시간 체결/호가 스트리밍
+python main.py --mode realtime-bridge             # 실시간 데이터를 외부 서버로 중계 (--rails-url)
 python main.py --mode report                      # 포트폴리오 리포트
 ```
 
@@ -110,15 +111,59 @@ python main.py --mode report                      # 포트폴리오 리포트
 | `macd` | MACD | MACD 골든크로스 | MACD 데드크로스 |
 | `bollinger` | 볼린저 밴드 | 하단 반등 / 스퀴즈 돌파 | 상단 복귀 / 중심선 이탈 |
 
-## 시작하기
+## 시작 가이드 (처음부터 끝까지)
+
+### 0. 준비물 — 모의투자 키 발급 (1회, 약 20~30분)
+
+| 순서 | 할 일 | 어디서 |
+|---|---|---|
+| 1 | 한국투자증권 계좌 개설 (비대면, 앱) | 한국투자증권 앱 |
+| 2 | KIS Developers 가입 | [apiportal.koreainvestment.com](https://apiportal.koreainvestment.com/) |
+| 3 | **모의투자 신청** → 모의계좌번호 발급 | KIS Developers 내 메뉴 |
+| 4 | **앱키/시크릿 발급** | KIS Developers — ⚠️ 모의투자용 키는 실전용과 **별도**로 발급해야 합니다 |
+
+### 1. 설치
 
 ```bash
-cd trading
+git clone https://github.com/seunghan91/kis-paper-trading.git
+cd kis-paper-trading
 pip install -r requirements.txt
-
-# settings.yaml에 모의투자 API 키 입력 후:
-python main.py --mode watchlist    # 먼저 관심종목부터 확인
 ```
+
+### 2. 설정 — `settings.yaml` 작성
+
+```bash
+cp config/settings.yaml.example config/settings.yaml
+```
+
+모의투자만 쓸 거라면 **이 4개만 채우면 됩니다** (나머지는 placeholder 그대로 둬도 동작):
+
+| 필드 | 값 | 예 |
+|---|---|---|
+| `paper_app` | 모의투자 앱키 | `PS...` |
+| `paper_sec` | 모의투자 앱시크릿 | |
+| `my_paper_stock` | 모의 증권계좌 **앞 8자리** (뒤 2자리 `-01`은 `my_prod`가 처리) | `12345678` |
+| `my_htsid` | HTS ID (체결통보 수신용) | |
+
+`trading.mode`는 기본값 `"vps"`(모의투자)입니다. `settings.yaml`은 `.gitignore`에 있어 커밋되지 않습니다 — **키를 절대 커밋하지 마세요.**
+
+### 3. 첫 실행 — 추천 순서
+
+```bash
+python main.py --mode watchlist            # ① 토큰 발급 확인 + 관심종목 대시보드 (가장 안전)
+python main.py --mode market               # ② 시장 현황 (계좌 불필요한 조회)
+python main.py --mode chart --code 005930  # ③ 차트·지표가 터미널에 그려지는지
+python main.py --mode account              # ④ 모의계좌 잔고가 보이면 설정 완료
+python main.py --mode auto                 # ⑤ (장중) 전략 기반 자동매매 — 모의자금으로
+```
+
+### 자주 막히는 곳
+
+- **토큰은 24시간 유효** — 만료되면 자동 재발급되지만, 갓 발급한 키는 반영까지 수 분 걸릴 수 있습니다.
+- **모의서버는 장중(평일 09:00~15:30) 기준** — 장 마감 후에는 시세·주문이 제한되거나 전일 데이터가 나올 수 있습니다. 저녁에 "안 된다" 싶으면 대부분 이 경우입니다.
+- **호출 간격** — 모의투자는 초당 호출 제한이 빡빡해 코드가 자동으로 요청당 0.5초 대기합니다(실전 0.05초). 느린 게 정상입니다.
+- **계좌번호 형식** — `12345678-01`이면 앞 8자리만 `my_paper_stock`에. 뒤 2자리는 `my_prod: "01"`.
+- **모의투자 미지원 API** — 일부 조회(투자자별 동향 등)는 모의 서버에서 미지원일 수 있습니다. 에러가 나면 [KIS API 문서](https://apiportal.koreainvestment.com/)에서 해당 TR의 모의투자 지원 여부를 확인하세요.
 
 ## 레퍼런스
 - KIS API 문서: https://apiportal.koreainvestment.com/
